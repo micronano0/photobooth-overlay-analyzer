@@ -9,6 +9,37 @@ def atomic(p,b):
     try:
         Path(n).write_bytes(b); os.chmod(n,p.stat().st_mode & 0o777 if p.exists() else 0o644); os.replace(n,p)
     finally: Path(n).unlink(missing_ok=True)
+def prepare_patches(site, patches, installing):
+    originals = {}
+    staged = {}
+
+    for patch in patches if installing else reversed(patches):
+        p = site / patch['path']
+
+        if p not in originals:
+            originals[p] = p.read_bytes()
+            staged[p] = originals[p].decode('utf-8')
+
+        s = staged[p]
+        old, new = patch['old'], patch['new']
+        n = s.count(new)
+
+        if n == 1:
+            target = s if installing else s.replace(new, old, 1)
+        elif n == 0 and s.count(old) == 1:
+            target = s.replace(old, new, 1) if installing else s
+        else:
+            raise ValueError('Unbekannter Integrationsstand: ' + str(p))
+
+        staged[p] = target
+
+    return {
+        p: content.encode('utf-8')
+        for p, content in staged.items()
+        if content.encode('utf-8') != originals[p]
+    }
+
+
 def main():
     a=argparse.ArgumentParser(); a.add_argument('action',choices=['install','uninstall']); a.add_argument('--check',action='store_true'); a.add_argument('--python'); a.add_argument('--data'); args=a.parse_args()
     if os.geteuid()==0: raise ValueError('Als Photobooth-Benutzer ausführen, nicht mit sudo.')
@@ -33,13 +64,12 @@ def main():
     version,origin=json.loads(subprocess.check_output([py,'-c',probe],text=True))
     if version!='9.0.0': raise ValueError('Nur Photobooth 9.0.0 unterstützt: '+version)
     site=Path(origin).parent.parent; assets=site/'web/frontend/assets'; plugin=data/'plugins/overlayanalyzer'; page=assets/'AdminOverlayAnalyzerPage.js'
-    installing=args.action=='install'; changes={}
-    for patch in json.loads((HERE/'patches.json').read_text()):
-        p=site/patch['path']; s=p.read_text(); old,new=patch['old'],patch['new']; n=s.count(new)
-        if n==1: target=s if installing else s.replace(new,old,1)
-        elif n==0 and s.count(old)==1: target=s.replace(old,new,1) if installing else s
-        else: raise ValueError('Unbekannter Integrationsstand: '+str(p))
-        if target!=s: changes[p]=target.encode()
+    installing=args.action=='install'
+    changes=prepare_patches(
+        site,
+        json.loads((HERE/'patches.json').read_text()),
+        installing
+    )
     if installing:
         for name in ['runtime-core.esm-bundler-DTnvIjeT.js','auth-CyfwoILm.js']:
             if not (assets/name).is_file(): raise ValueError('Frontend inkompatibel: '+name)

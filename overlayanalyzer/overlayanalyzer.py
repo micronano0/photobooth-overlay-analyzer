@@ -33,7 +33,7 @@ class Overlayanalyzer(BasePlugin[OverlayAnalyzerConfig]):
             return
 
         install()
-        logger.info("[OverlayAnalyzer] v1.0.0 gestartet.")
+        logger.info("[OverlayAnalyzer] v1.0.1 gestartet.")
 
     @hookimpl
     def stop(self):

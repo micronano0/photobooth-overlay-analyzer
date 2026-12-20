@@ -1,5 +1,19 @@
 # Versionshistorie
 
+## 1.0.1 – 20.12.2026
+
+- Compatibility tested with official Photobooth App 9.0.0.
+- Shortened administration menu label to OverlayAnalyzer.
+- Improved naming of detected image areas.
+- Added confirmation before replacing existing filters
+  or predefined images.
+- Improved installation and uninstallation patch handling.
+- Successfully tested alongside Designer, Live Collage
+  and Capture Recovery.
+- Verified byte-identical restoration after uninstallation
+  in the tested reverse installation order.
+
+
 ## 1.0.0 – 11.12.2026
 - Übernahme des auf ARM64 getesteten Installers: automatische Erkennung des pipx-Python-Interpreters und Anlage des Plugin-Verzeichnisses.
 - Versionskennzeichnung ohne RC-Zusatz; keine funktionalen Änderungen am Analyzer.

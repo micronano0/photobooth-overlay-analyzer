@@ -11,7 +11,19 @@ GEOMETRY_FIELDS = (
 )
 
 
-def prepare_update(config, collage_name, overlay_file, result, background=False):
+SHAPE_NAMES = {
+    "rechteck": "Rechteck",
+    "quadrat": "Quadrat",
+    "oval": "Oval",
+    "kreis": "Kreis",
+    "freiform": "Freiform",
+    "abgerundetes_rechteck": "Abgerundetes Rechteck",
+    "abgerundetes_quadrat": "Abgerundetes Quadrat",
+}
+
+
+def prepare_update(config, collage_name, overlay_file, result,
+                   background=False, allow_replace=False):
 
     updated = deepcopy(config)
 
@@ -33,12 +45,12 @@ def prepare_update(config, collage_name, overlay_file, result, background=False)
         raise ValueError("Keine aktiven Fotoflaechen vorhanden.")
 
     for row in old_rows:
-        if row.get("predefined_image"):
+        if row.get("predefined_image") and not allow_replace:
             raise ValueError(
                 "Collage enthaelt vordefinierte Bilder."
             )
 
-        if row.get("image_filter", "original") != "original":
+        if row.get("image_filter", "original") != "original" and not allow_replace:
             raise ValueError(
                 "Collage enthaelt individuelle Bildfilter."
             )
@@ -47,8 +59,11 @@ def prepare_update(config, collage_name, overlay_file, result, background=False)
 
     for index, row in enumerate(new_rows, start=1):
 
+        shape = SHAPE_NAMES.get(row.get("description"), "Fotoflaeche")
+        marker = " [ellipse]" if row.get("_shape") == "ellipse" else ""
+
         definition = {
-            "description": f"Bild{index}" + (" [ellipse]" if row.get("_shape") == "ellipse" else ""),
+            "description": f"Bild {index} - {shape}{marker}",
             "predefined_image": None,
             "image_filter": "original"
         }

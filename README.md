@@ -1,67 +1,96 @@
-# Overlay Analyzer & Collage Designer 1.0.0
+# Photobooth Overlay Analyzer 1.0.1
 
-An independent, unofficial extension for [Photobooth-App](https://github.com/photobooth-app/photobooth-app) **9.0.0**. Detect transparent photo openings in PNG overlays, edit photo frames visually and transfer them into existing collages.
+[Deutsches Handbuch](HANDBUCH_DE.md) | [English manual](MANUAL_EN.md)
 
-[Deutsch](README.de.md) · [German manual](docs/Handbuch-DE.docx) · [Changelog](CHANGELOG.md)
-
-![Overlay Analyzer preview (German UI, RC2)](docs/screenshots/analyzer.webp)
-
-## Features
-
-- Automatic detection of enclosed transparent areas, including rotated rectangles, circles, ovals and irregular shapes.
-- Adjustable overlap and minimum area; visual positioning, resizing, rotation, ordering and layer control.
-- Manual rectangular and elliptical frames; foreground overlays and background images.
-- Integration with the existing authenticated admin interface, without a separate web server.
-- Included five-shape PNG demo, installation checks, backups and uninstall support.
-
-## Requirements
-
-Linux, Photobooth-App **9.0.0**, compatible frontend bundles, and the systemd user service `photobooth-app.service`. OpenCV (cv2), NumPy, Pillow and FastAPI must already be available in the Photobooth Python environment. Other versions and Windows are not supported by this release.
+Native Erweiterung für Photobooth-App 9.0.0: transparente PNG-Fotoflächen erkennen, grafisch bearbeiten und in bestehende Collagen übernehmen. Unterstützt auch manuelle Rechtecke und Ellipsen auf Hintergrundbildern.
 
 ## Installation
-
-Download and extract the repository ZIP. Open a terminal in the extracted directory as the Photobooth user (no sudo):
+Linux mit systemd-Benutzerdienst `photobooth-app.service`, Photobooth 9.0.0 und kompatiblen Frontend-Bundles. Python-Abhängigkeiten: OpenCV (cv2), NumPy, Pillow, FastAPI in der Photobooth-Umgebung. Als Photobooth-Benutzer, ohne sudo, im entpackten Verzeichnis:
 
 ```bash
 bash install.sh --check
 bash install.sh
 ```
 
-Refresh the browser (Ctrl+F5). Enable Overlay Analyzer in the plugin configuration and click **Analyzer starten**.
+Browser-Cache leeren und Browser neu starten. Unter Plugins → OverlayAnalyzer aktivieren und „Analyzer starten“ wählen. Optionale Parameter: `--python /pfad/zur/venv/bin/python --data /pfad/photobooth-data`.
 
-![Start button (German UI)](docs/screenshots/start.webp)
+## Bedienung
+1. Eine Collage in Photobooth anlegen (mindestens einen Platzhalterrahmen) oder eine vorhandene Collage verwenden.
+2. PNG-Vorlage im Photobooth-Dateimanager bereitstellen oder die mitgelieferte Demovorlage wählen.
+3. Vorlage im Analyzer auswählen. Transparente Innenflächen werden automatisch erkannt. Überlappung und Mindestfläche einstellen.
+4. Rahmen verschieben, skalieren, drehen, deaktivieren oder neu anlegen. Reihenfolge und Z-Ebene kontrollieren. Für manuelle Ellipsen den entsprechenden Rahmentyp wählen.
+5. Zielcollage auswählen und Änderungen speichern. Anschließend eine echte Fotoserie testen. Beim Speichern werden die Photobooth-Dienste neu geladen; nicht während einer Fotosession speichern.
 
-Optional installer arguments: `--python /path/to/venv/bin/python --data /path/to/photobooth-data`.
+Die Demovorlage liegt unter `userdata/overlayanalyzer/Photobooth-Testvorlage-Formen.png`. Vorhandene Dateien werden nicht überschrieben. Es wird keine Beispielcollage automatisch angelegt.
 
-## Usage
-
-1. Create a collage with at least one placeholder frame or select an existing collage.
-2. Upload a template through the Photobooth file manager or use the supplied demo.
-3. Select the template in the analyzer and adjust overlap and minimum area.
-4. Move, resize, rotate, reorder, disable or add frames. Check layer order.
-5. Select the target collage and save. For foreground mode, the PNG must already be assigned as the collage foreground. Test a real photo sequence before an event.
-
-Saving reloads Photobooth services; do not save during an active session. The demo is copied to `userdata/overlayanalyzer/Photobooth-Testvorlage-Formen.png` without overwriting an existing file. No demo collage is created automatically.
-
-## Uninstall
-
+## Deinstallation
 ```bash
 bash uninstall.sh --check
 bash uninstall.sh
 ```
+Collagen, Konfiguration und Bilder bleiben erhalten. Manuelle elliptische Fotoflächen werden ohne Plugin wieder rechteckig verarbeitet.
 
-Existing images, collages and configuration are retained. Manual elliptical frames revert to rectangular processing without the extension.
+## Technik und Grenzen
+Der Installer prüft Version, Abhängigkeiten und bekannte Patch-Anker. Er sichert betroffene Dateien und Pluginordner unter `photobooth-data/backup/integration-*`, startet den Dienst neu und versucht bei Fehlern eine Wiederherstellung. Andere Anpassungen außerhalb der Patch-Anker bleiben erhalten. Keine automatische Installation von Abhängigkeiten.
 
-## Integration and limitations
+Die Integration ergänzt den bestehenden geschützten Admin-Router, die Admin-Route und die Konfigurationsseite. Sie verwendet die bestehende Anmeldung, keinen separaten Webserver. Ellipsen werden über eine Laufzeiterweiterung des Collage-Merge-Schritts verarbeitet. Änderungen an Collagen erfolgen über die native Konfigurations-API mit Sicherung der vorherigen Konfiguration. Die Integration ist an die bekannten Bundles von 9.0.0 gebunden; nach Photobooth-Updates ist eine erneute Kompatibilitätsprüfung erforderlich.
 
-The installer checks the version, dependencies and patch anchors, backs up affected files under `photobooth-data/backup/integration-*`, restarts the service and attempts rollback on failure. Collage changes use the native configuration API with a backup of the previous configuration. The integration modifies installed frontend and router files and is tied to known 9.0.0 bundles. Recheck compatibility after upstream updates. Dependencies are not installed automatically.
+## Teststand
+Version 1.0.1 wurde mit der offiziellen Photobooth-App 9.0.0 unter Debian x86-64 und Python 3.11.2 getestet. Die Installation im separaten Original-Testsystem erfolgte über einen Testinstaller. Die Vorgängerversion wurde zusätzlich auf Raspberry Pi 4 mit ARM64/Python 3.13 getestet. Ein erneuter ARM64-Test der Version 1.0.1 steht noch aus.
 
-## Testing
+## Neuerungen in Version 1.0.1
 
-RC1 was tested on x86-64/Python 3.11 (fbox); RC2 was tested on Raspberry Pi 4 ARM64/Python 3.13 (raspibox), including practical use and uninstall/reinstall. Final 1.0.0 installation was confirmed on raspibox and chrimibox. Installer HTTP checks do not replace a real photo test.
+- Verkürzte Menübezeichnung: OverlayAnalyzer.
+- Verbesserte Benennung erkannter Bildflächen.
+- Sicherheitsabfrage vor dem Überschreiben vorhandener Filter
+  oder vordefinierter Bilder.
+- Verbesserte Patch-Verarbeitung bei Installation und Deinstallation.
+- Kompatibilität mit der offiziellen Photobooth-App 9.0.0.
 
-The German manual documents the original tested installation ZIP; its checksum does not refer to this expanded repository archive.
+## Testergebnisse
 
-## License
+- 16 erfolgreiche automatisierte Einzeltests.
+- 13 erfolgreiche praktische Einzeltests.
+- Erfolgreiche gemeinsame Installation und Nutzung mit:
+  - Photobooth Designer 0.12.3
+  - Photobooth Live Collage Preview 1.0.1
+  - Photobooth Capture Recovery 0.1.2
+- 12 erfolgreiche gemeinsame Praxistests aller vier Plugins.
+- Bytegenaue Wiederherstellung aller zwölf betroffenen
+  Photobooth-Programmdateien nach vollständiger Deinstallation.
 
-MIT – Copyright (c) 2026 micronano0. See [LICENSE](LICENSE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for upstream attribution. This project is not an official Photobooth-App release.
+## Verwendung mehrerer Plugins
+
+Getestete Installationsreihenfolge:
+
+1. OverlayAnalyzer
+2. Designer
+3. Live Collage
+4. Capture Recovery
+
+Die Deinstallation wurde in umgekehrter Reihenfolge geprüft.
+Andere Reihenfolgen sind nicht ausdrücklich getestet.
+
+Alle Plugins bleiben eigenständige Erweiterungen.
+Eine gemeinsame Installation ist nicht erforderlich.
+
+## Aktualisierung
+
+Eine vorhandene ältere Version sollte zunächst mit ihrem
+zugehörigen Deinstallationsskript entfernt werden.
+Anschließend kann die neue Version installiert werden.
+
+Bei mehreren installierten Plugins ist die getestete
+Deinstallationsreihenfolge zu beachten.
+
+Nach Installation, Aktualisierung oder Deinstallation
+den Browser-Cache leeren und den Browser neu starten.
+Cookies und Benutzereinstellungen können erhalten bleiben.
+
+## Lizenz
+
+MIT – Copyright (c) 2026 micronano0.
+
+Siehe [LICENSE](LICENSE) und [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+Dies ist eine eigenstaendige, inoffizielle Erweiterung der Photobooth-App.

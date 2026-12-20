@@ -249,7 +249,7 @@ def list_template_details():
 def analyzer_status():
     return {
         "name": "Overlay Analyzer",
-        "version": "1.0.0",
+        "version": "1.0.1",
         "integration": "native",
         "status": "ready"
     }
@@ -293,6 +293,7 @@ class AutomaticSaveRequest(AnalysisRequest):
     template_sha256: str
     expected_collages: list[int]
     targets: dict[int, str]
+    replacement_confirmation: str | None = None
 
 
 @router.post("/collages/save-all")
@@ -357,6 +358,44 @@ def save_all_collages(
                     )
                 )
 
+            protected = []
+
+            for index, collage in matches:
+                rows = collage["processing"].get("merge_definition", [])
+                filters = any(
+                    r.get("image_filter", "original") != "original"
+                    for r in rows
+                )
+                predefined = any(r.get("predefined_image") for r in rows)
+
+                if filters or predefined:
+                    protected.append({
+                        "name": collage["name"],
+                        "filters": filters,
+                        "predefined": predefined
+                    })
+
+            confirmation = hashlib.sha256(
+                json.dumps(
+                    {
+                        "config": config,
+                        "request": request.model_dump(
+                            exclude={"replacement_confirmation"}
+                        )
+                    },
+                    sort_keys=True,
+                    ensure_ascii=False
+                ).encode("utf-8")
+            ).hexdigest()
+
+            if protected and request.replacement_confirmation != confirmation:
+                return {
+                    "success": False,
+                    "confirmation_required": True,
+                    "confirmation": confirmation,
+                    "protected": protected
+                }
+
             updated = config
             names = []
             changed_names = []
@@ -369,7 +408,8 @@ def save_all_collages(
                     updated,
                     name,
                     overlay_file,
-                    result, background=request.background
+                    result, background=request.background,
+                    allow_replace=bool(protected)
                 )
 
                 names.append(name)
